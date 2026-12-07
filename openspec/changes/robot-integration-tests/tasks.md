@@ -2,7 +2,7 @@
 
 ## 1. Test image
 
-- [ ] 1.1 Create `integration-tests/` with a Dockerfile `FROM` an exact `qubership-docker-integration-tests` 0.6.x
+- [x] 1.1 Create `integration-tests/` with a Dockerfile `FROM` an exact `qubership-docker-integration-tests` 0.6.x
   version, the Robot suite folder and a service checker that waits until the site-manager Deployment is ready; verify
   `docker build` succeeds and the image starts and runs Robot against an empty suite
 - [ ] 1.2 Add `site-manager-integration-tests` to `.qubership/docker-build-config.cfg`; verify the `push.yml` build on
