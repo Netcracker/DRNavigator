@@ -21,7 +21,9 @@ Manager should follow the same model.
   - `GET /sitemanager` and the `list` procedure return the same services; when sm-dummy is registered, its status is
     reported (skipped when no sm-dummy is registered);
   - the endpoint answers through the configured external host (skipped when no Ingress or HTTPRoute is created);
-  - container hardening of site-manager pods.
+  - container hardening of site-manager pods;
+  - sm-client, bundled in the image from the same commit, runs `status` and `list` against the installation and shows
+    the same services as the API, so both the client and the server side are tested.
 - New optional test Deployment in the site-manager Helm chart, off by default, enabled with
   `integrationTests.install`, with `integrationTests.tags` to select tests and `integrationTests.timeout`. It runs the
   suite on every install and upgrade, keeps the result in its log, and becomes Ready only when all selected tests
@@ -45,12 +47,14 @@ None.
 
 ## Impact
 
-- New `integration-tests/` directory: Dockerfile, Robot suites, helper libraries.
+- New `integration-tests/` directory: Dockerfile, Robot suites, helper libraries. The image is built from the
+  repository root so it can copy the sm-client sources; a `.dockerignore` keeps the build context small.
 - Helm chart `charts/site-manager`: new templates (test Deployment, ServiceAccount, Role, RoleBinding), new
   `integrationTests` values and `values.schema.json` entries.
 - Build and release: `.qubership/docker-build-config.cfg` and `.qubership/helm-charts-release-config.yaml`.
 - Docs: `documentation/public/installation.md` (new parameters) and a short section on running the tests.
-- No change to site-manager, paas-geo-monitor, sm-client, their APIs or CRDs.
+- No change to site-manager, paas-geo-monitor, sm-client, their APIs or CRDs. The `sm-client` image and its consumers
+  (dr-operations, the site-manager EE `sm-client.zip`) stay as they are.
 - site-manager EE (GitLab): no change expected; `build.sh` already rewrites `ghcr.io/netcracker/` images to the
   internal registry.
 - Consumers: any deployment can enable the suite through `integrationTests` values, for example CI pipelines that

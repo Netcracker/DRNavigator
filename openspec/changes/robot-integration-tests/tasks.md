@@ -8,6 +8,9 @@
 - [ ] 1.2 Add `site-manager-integration-tests` to `.qubership/docker-build-config.cfg`; verify the `push.yml` build on
   the branch publishes `ghcr.io/netcracker/site-manager-integration-tests:<branch tag>` for `linux/amd64` and
   `linux/arm64`
+- [ ] 1.3 Copy the sm-client sources into the test image and install `requirements-sc.txt`; set the image build
+  context to `.` in `.qubership/docker-build-config.cfg` and add a `.dockerignore`; verify `sm-client version` runs in
+  the image and the `sm-client` image built from `Dockerfile-sc` is unchanged
 
 ## 2. Helm chart
 
@@ -45,7 +48,10 @@
   cases on a test install, each skip logging its reason
 - [ ] 3.8 Add the container hardening check using the base image keyword; verify it passes with chart defaults and
   fails naming the rule when a site-manager security setting is relaxed on a test install
-- [ ] 3.9 Assign tags to every test and document running the tests, tag selection and reading the result (log
+- [ ] 3.9 Add the sm-client check: write a one-site config (token from the mounted secret, CA when TLS is on), run
+  `status` and `list`; verify both exit 0 and show the same services as `GET /sitemanager` with `tls.enabled` true and
+  false, and that no state-changing sm-client command is used (code review and site-manager log)
+- [ ] 3.10 Assign tags to every test and document running the tests, tag selection and reading the result (log
   summary, `RESULT:` line, readiness, skipped count) in `documentation/public/installation.md`; verify a run with
   `integrationTests.tags` set runs only the tagged tests and the documented steps work as written
 

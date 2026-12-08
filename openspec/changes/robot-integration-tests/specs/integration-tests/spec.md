@@ -164,6 +164,20 @@ unknown procedure or a status request for a service that is not registered.
 - **WHEN** the suite sends a `status` request for a service that is not registered
 - **THEN** the response status is 400
 
+### Requirement: sm-client works against the installation
+The test image SHALL include sm-client from the same source version as site-manager. The suite SHALL run sm-client
+`status` and `list` against the installation, with the `sm-auth-sa` token and, when `tls.enabled` is `true`, the
+site-manager CA certificate, and SHALL NOT run any sm-client command that changes DR state.
+
+#### Scenario: sm-client status and list
+- **WHEN** the suite runs sm-client `status` and `list` with a one-site configuration that points to the installation
+- **THEN** both commands exit with code 0
+- **AND** the services they show are the same set as `GET /sitemanager` returns
+
+#### Scenario: Only read-only commands
+- **WHEN** the sm-client checks run
+- **THEN** no `move`, `stop`, `return`, `active`, `standby` or `disable` command is sent
+
 ### Requirement: sm-dummy status is verified when registered
 When an sm-dummy service is registered with site-manager, the suite SHALL verify that site-manager reports its
 status.

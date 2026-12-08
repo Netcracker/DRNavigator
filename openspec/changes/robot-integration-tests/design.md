@@ -26,7 +26,8 @@ Constraints that shape the approach:
   for site-manager without special cases.
 - Work in every supported deployment mode, including restricted rights, with no new cluster-scoped resources.
 - Never change DR state: the suite only reads (`status`, `list`, `GET`) and never sends `active`, `standby` or
-  `disable`.
+  `disable`, through the API or through sm-client.
+- Test the client side too: the sm-client of the same release runs against the installed site-manager.
 
 **Non-Goals:**
 
@@ -52,7 +53,7 @@ Alternatives:
 ### Base image `qubership-docker-integration-tests`
 
 The test image `site-manager-integration-tests` is built from `qubership-docker-integration-tests` (pinned 0.6.x
-version) and adds only the Robot suites and small helpers. The base image provides Robot Framework, the Kubernetes
+version) and adds only the Robot suites, small helpers and the sm-client sources. The base image provides Robot Framework, the Kubernetes
 client, HTTP libraries, the PlatformLibrary keywords (pod checks, container hardening), the entrypoint that waits for
 the service, runs Robot with tag selection, writes the result file and keeps the container alive.
 
@@ -101,9 +102,31 @@ and adding the test account to site-manager's allow list would change site-manag
 
 Names follow Kafka (`integrationTests.install/tags/timeout`). `values.schema.json` gets matching entries.
 
+### sm-client in the test image
+
+The test image copies the sm-client sources (`sm-client`, `smclient.py`, `version`, `sm_client/`) from the same commit
+and installs the packages from `requirements-sc.txt`. The base image already provides most of them; `prettytable` is
+the main addition. At run time the suite writes a one-site sm-client configuration that points to
+`site-manager.<namespace>.svc` over the configured scheme, takes the token from an environment variable filled from the
+mounted `sm-auth-sa-token` (`token.from_env`), and sets `cacert` to the mounted `ca.crt` when `tls.enabled` is `true`.
+It runs only `status` and `list`, checks the exit code, and compares the services shown with `GET /sitemanager`.
+
+The direct REST checks stay: sm-client does not expose `/health`, the 401/403 responses or the 400 validation errors.
+
+The existing `sm-client` image (`Dockerfile-sc`) is unchanged and stays the way to run DR operations. Both images are
+built from the same sources, so they cannot ship different sm-client versions in one release.
+
+Alternatives:
+- Add Robot Framework to the `sm-client` image. Rejected: it changes an image dr-operations and site-manager EE
+  depend on, and it would not follow the shared integration test base image.
+- Rely on GitHub CI for sm-client. Kept as is, but it runs against sm-dummy and its own test setups, not against a
+  deployed chart.
+
 ### Image build and release
 
-`integration-tests/` holds the Dockerfile, Robot suites and helpers. The image is added to
+`integration-tests/` holds the Dockerfile, Robot suites and helpers. The image build context is the repository root
+(`.`), so the Dockerfile can copy the sm-client sources; a `.dockerignore` limits the context to what the image needs.
+The image is added to
 `.qubership/docker-build-config.cfg`, so it is built and pushed to `ghcr.io/netcracker` with the other DRNavigator
 images, and to `.qubership/helm-charts-release-config.yaml`, so its tag is pinned on release. site-manager EE needs no
 change: its `build.sh` already rewrites `ghcr.io/netcracker/` images to the internal registry.
@@ -118,6 +141,12 @@ change: its `build.sh` already rewrites `ghcr.io/netcracker/` images to the inte
 - [Consumers that parse only `passed`/`failed` counts may not expect a `skipped` count] → The summary keeps the Robot
   format; documented in the test section of the docs.
 - [The base image changes its entrypoint or result format] → Pin an exact base image version and update it on purpose.
+- [sm-client gets a new Python dependency that the test image lacks] → The test image installs from
+  `requirements-sc.txt`, so a new dependency is picked up by the next build.
+- [The build context grows to the whole repository] → A `.dockerignore` keeps only `integration-tests/` and the
+  sm-client sources.
+- [sm-client output format changes] → The suite compares service names, not table layout, so cosmetic changes do not
+  fail it; a real change in what sm-client shows does, which is the point of the check.
 - [Installing an older chart version with `integrationTests` values] → `values.schema.json` allows extra properties, so
   older charts ignore the block.
 
