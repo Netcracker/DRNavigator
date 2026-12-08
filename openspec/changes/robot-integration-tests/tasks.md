@@ -5,7 +5,7 @@
 - [x] 1.1 Create `integration-tests/` with a Dockerfile `FROM` an exact `qubership-docker-integration-tests` 0.6.x
   version, the Robot suite folder and a service checker that waits until the site-manager Deployment is ready; verify
   `docker build` succeeds and the image starts and runs Robot against an empty suite
-- [ ] 1.2 Add `site-manager-integration-tests` to `.qubership/docker-build-config.cfg`; verify the `push.yml` build on
+- [x] 1.2 Add `site-manager-integration-tests` to `.qubership/docker-build-config.cfg`; verify the `push.yml` build on
   the branch publishes `ghcr.io/netcracker/site-manager-integration-tests:<branch tag>` for `linux/amd64` and
   `linux/arm64`
 - [ ] 1.3 Copy the sm-client sources into the test image and install `requirements-sc.txt`; set the image build
@@ -14,19 +14,19 @@
 
 ## 2. Helm chart
 
-- [ ] 2.1 Add `integrationTests` values (`install`, `image`, `tags`, `timeout`, `resources`) and matching
+- [x] 2.1 Add `integrationTests` values (`install`, `image`, `tags`, `timeout`, `resources`) and matching
   `values.schema.json` entries; verify `helm lint` passes and the schema rejects a non-boolean `install`
-- [ ] 2.2 Add the test ServiceAccount, namespaced Role (`get`/`list` on pods, deployments, services) and RoleBinding,
+- [x] 2.2 Add the test ServiceAccount, namespaced Role (`get`/`list` on pods, deployments, services) and RoleBinding,
   rendered only when `integrationTests.install` is `true`; verify `helm template` with defaults renders exactly the
   same resources as `main`, and with `install: true` renders no ClusterRole or ClusterRoleBinding for the tests
-- [ ] 2.3 Add the test Deployment: one replica, `Recreate`, single container `site-manager-integration-tests`, an
+- [x] 2.3 Add the test Deployment: one replica, `Recreate`, single container `site-manager-integration-tests`, an
   annotation that changes on every render, env for namespace, scheme, front auth, paas-geo-monitor and external host,
   read-only mounts of `sm-auth-sa-token` and `sm-certs` `ca.crt`, readiness probe on the result file, hardened
   security context; verify `helm template` output for `tls.enabled` true/false, `env.FRONT_HTTP_AUTH` True/False and
   with and without Ingress/HTTPRoute
-- [ ] 2.4 Pin the test image tag on release in `.qubership/helm-charts-release-config.yaml`; verify the release config
+- [x] 2.4 Pin the test image tag on release in `.qubership/helm-charts-release-config.yaml`; verify the release config
   lists the image next to site-manager and paas-geo-monitor
-- [ ] 2.5 Document the `integrationTests` parameters in `documentation/public/installation.md`; verify the documented
+- [x] 2.5 Document the `integrationTests` parameters in `documentation/public/installation.md`; verify the documented
   values and defaults match `values.yaml`
 
 ## 3. Test suites

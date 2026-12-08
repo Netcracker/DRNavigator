@@ -1,0 +1,131 @@
+{{- if .Values.integrationTests.install }}
+{{- $gatewaySystemType := include "site-manager.gatewaySystemType" . }}
+{{- $routeCreated := or (and .Values.ingress.create (contains "legacy-ingress" $gatewaySystemType)) (contains "gateway-api-default" $gatewaySystemType) }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: site-manager-integration-tests
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "site-manager.integrationTests.labels" . | nindent 4 }}
+spec:
+  selector:
+    matchLabels:
+      app: site-manager-integration-tests
+  replicas: 1
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        {{- include "site-manager.integrationTests.labels" . | nindent 8 }}
+      annotations:
+        # Changes on every render, so each install and upgrade starts a new test run
+        site-manager.qubership.org/integration-tests-run: {{ randAlphaNum 10 | quote }}
+    spec:
+      serviceAccountName: site-manager-integration-tests
+      {{- with .Values.priorityClassName }}
+      priorityClassName: {{ . | quote }}
+      {{- end }}
+      {{ include "securityContext" . }}
+      containers:
+      - name: site-manager-integration-tests
+        image: {{ template "find_image" (dict "SERVICE_NAME" "site-manager-integration-tests" "vals" .Values "default" .Values.integrationTests.image) }}
+        imagePullPolicy: {{ .Values.imagePullPolicy }}
+        securityContext:
+          runAsNonRoot: true
+          {{- if eq (default "" .Values.PAAS_PLATFORM) "KUBERNETES" }}
+          runAsUser: 1001
+          runAsGroup: 1001
+          {{- end }}
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+          readOnlyRootFilesystem: true
+        env:
+          - name: SM_NAMESPACE
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: SM_DEPLOYMENT_NAME
+            value: {{ .Chart.Name | quote }}
+          - name: SM_URL
+            value: "{{ ternary "https" "http" .Values.tls.enabled }}://{{ .Chart.Name }}.{{ .Release.Namespace }}.svc:443"
+          - name: SM_TLS_ENABLED
+            value: {{ .Values.tls.enabled | quote }}
+          {{- if .Values.tls.enabled }}
+          - name: SM_CA_FILE
+            value: /sm-ca/ca.crt
+          {{- end }}
+          - name: SM_TOKEN_FILE
+            value: /sm-auth/token
+          - name: FRONT_HTTP_AUTH
+            value: {{ .Values.env.FRONT_HTTP_AUTH | quote }}
+          - name: PAAS_GEO_MONITOR_INSTALLED
+            value: {{ .Values.paasGeoMonitor.install | quote }}
+          {{- if $routeCreated }}
+          - name: SM_EXTERNAL_HOST
+            value: {{ include "site-manager.ingress.host" . | quote }}
+          {{- end }}
+          - name: TAGS
+            value: {{ .Values.integrationTests.tags | quote }}
+          - name: TESTS_TIMEOUT
+            value: {{ .Values.integrationTests.timeout | quote }}
+        resources:
+          {{- toYaml .Values.integrationTests.resources | nindent 10 }}
+        readinessProbe:
+          exec:
+            command:
+              - sh
+              - -c
+              - grep -q "RESULT: TESTS PASSED" /opt/robot/output/result.txt
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          timeoutSeconds: 5
+          successThreshold: 1
+          failureThreshold: 1
+        volumeMounts:
+          - name: output
+            mountPath: /opt/robot/output
+          - name: tmp
+            mountPath: /tmp
+          - name: sm-auth-token
+            mountPath: /sm-auth
+            readOnly: true
+          {{- if .Values.tls.enabled }}
+          - name: sm-ca
+            mountPath: /sm-ca
+            readOnly: true
+          {{- end }}
+        terminationMessagePath: /dev/termination-log
+      volumes:
+        - name: output
+          emptyDir:
+            sizeLimit: 50Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 32Mi
+        - name: sm-auth-token
+          secret:
+            secretName: sm-auth-sa-token
+            items:
+              - key: token
+                path: token
+        {{- if .Values.tls.enabled }}
+        - name: sm-ca
+          secret:
+            secretName: sm-certs
+            # Certificates from the OpenShift serving mechanism have no ca.crt
+            optional: true
+            items:
+              - key: ca.crt
+                path: ca.crt
+        {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}
