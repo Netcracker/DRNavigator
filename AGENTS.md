@@ -9,6 +9,7 @@ DRNavigator provides Site Manager (Kubernetes controller + REST API), sm-client
   `api/legacy`, `internal/`, `pkg/`). Own `go.mod`; use as the Go module root.
 - `/paas-geo-monitor` — Go inter-cluster connectivity monitor (`go.mod`).
 - `/sm_client`, `/sm-client` — Python CLI package and entrypoint.
+- `/sm-check` — IPIP tunnel connectivity check binary.
 - `/charts/site-manager` — Production Helm chart (CRDs, deployment, TLS, ingress /
   Gateway API, paas-geo-monitor, monitoring).
 - `/manifests` — Standalone CRD/RBAC for restricted installs (not emitted by
