@@ -42,10 +42,12 @@ All changes MUST be backward compatible. This repository has no DB migrations.
 ### REST APIs
 
 - **Site Manager** (`GET /`, `GET /health`, `GET /swagger/*`, `GET|POST /sitemanager`)
-  — do not remove endpoints or rename fields used by sm-client.
+  — do not remove endpoints or rename fields used by sm-client. Keep the POST
+  procedures (`list`, `status`, `active`, `standby`, `disable`) and request keys
+  (`procedure`, `run-service`, `with_deps`, `no-wait`).
 - **dr-managed services** — `GET|POST` on `serviceEndpoint` (typically `/sitemanager`)
-  and `GET` on `healthzEndpoint`. Keep required JSON keys and procedures
-  (`status`, `list`, `active`, `standby`, `disable`).
+  and `GET` on `healthzEndpoint`. Keep the `mode` values (`active`, `standby`,
+  `disable`) and the JSON keys site-manager reads from service responses.
 - **paas-geo-monitor** — keep `GET /peers/status`, `GET /ping`, `GET /metrics`.
 - Breaking REST changes: **stop and ask a human**.
 
