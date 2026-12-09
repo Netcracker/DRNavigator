@@ -19,6 +19,9 @@ DRNavigator provides Site Manager (Kubernetes controller + REST API), sm-client
 - `/documentation/internal` — Developer how-tos.
 - `/ci` — Cloud-test/benchmark configs; transfer/charts images.
 - `/examples` — Sample sm-client `config.yaml`.
+- `/openspec` — OpenSpec specs and changes. Story work goes through
+  `openspec/changes/<kebab-name>/`; never hand-edit `openspec/specs/`
+  (synced on archive).
 - Root: `requirements-sc.txt`, `requirements-sc-test.txt`, `Dockerfile-sc`, `.golangci.yml`.
 
 ## Compatibility Rules
