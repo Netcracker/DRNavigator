@@ -32,6 +32,10 @@ Status Procedure Succeeds For A Registered Service
     [Tags]    api    procedures
     Status Of Registered Service Should Succeed
 
+Status Without Service Is Rejected
+    [Tags]    api    procedures
+    Status Without Service Should Be Rejected
+
 Unknown Procedure Is Rejected
     [Tags]    api    procedures
     Unknown Procedure Should Be Rejected

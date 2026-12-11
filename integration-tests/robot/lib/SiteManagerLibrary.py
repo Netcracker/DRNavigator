@@ -162,6 +162,10 @@ class SiteManagerLibrary:
         if services[0] not in (response.json().get("services") or {}):
             raise AssertionError(f"Status response does not contain {services[0]}: {response.text[:500]}")
 
+    def status_without_service_should_be_rejected(self):
+        """site-manager requires run-service for status (getServiceObject in pkg/service/cr_manager.go)."""
+        self._expect(self._post({"procedure": "status"}), 400)
+
     def unknown_procedure_should_be_rejected(self):
         response = self._post({"procedure": f"unknown-{secrets.token_hex(4)}"})
         self._expect(response, 400)
