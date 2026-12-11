@@ -47,7 +47,7 @@ jobs:
             dir: sm-check
             file: sm-check/Dockerfile
           - name: site-manager-integration-tests
-            dir: integration-tests
+            dir: .
             file: integration-tests/docker/Dockerfile
           - name: sm-charts-transfer
             dir: .

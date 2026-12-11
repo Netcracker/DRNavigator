@@ -5,10 +5,10 @@
 - [x] 1.1 Create `integration-tests/` with a Dockerfile `FROM` an exact `qubership-docker-integration-tests` 0.6.x
   version, the Robot suite folder and a service checker that waits until the site-manager Deployment is ready; verify
   `docker build` succeeds and the image starts and runs Robot against an empty suite
-- [x] 1.2 Add `site-manager-integration-tests` to `.qubership/docker-build-config.cfg`; verify the `push.yml` build on
+- [ ] 1.2 Add `site-manager-integration-tests` to `.qubership/docker-build-config.cfg`; verify the `push.yml` build on
   the branch publishes `ghcr.io/netcracker/site-manager-integration-tests:<branch tag>` for `linux/amd64` and
   `linux/arm64`
-- [ ] 1.3 Copy the sm-client sources into the test image and install `requirements-sc.txt`; set the image build
+- [x] 1.3 Copy the sm-client sources into the test image and install `requirements-sc.txt`; set the image build
   context to `.` in `.qubership/docker-build-config.cfg` and add a `.dockerignore`; verify `sm-client version` runs in
   the image and the `sm-client` image built from `Dockerfile-sc` is unchanged
 
