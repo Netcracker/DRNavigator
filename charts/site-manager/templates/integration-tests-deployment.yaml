@@ -52,6 +52,9 @@ spec:
                 fieldPath: metadata.namespace
           - name: SM_DEPLOYMENT_NAME
             value: {{ .Chart.Name | quote }}
+          # app.kubernetes.io/part-of of the site-manager pods, used to select them for the container hardening check
+          - name: SM_PART_OF
+            value: {{ .Values.SERVICE_NAME | default "" | quote }}
           - name: SM_URL
             value: "{{ ternary "https" "http" .Values.tls.enabled }}://{{ .Chart.Name }}.{{ .Release.Namespace }}.svc:443"
           - name: SM_TLS_ENABLED
