@@ -11,6 +11,8 @@ Constraints that shape the approach:
   `sm-auth-sa-token`.
 - Front authentication (`env.FRONT_HTTP_AUTH`) and HTTPS (`tls.enabled`) are both on by default and can be turned off.
   The certificate in `sm-certs` covers `site-manager.<namespace>.svc`; its `ca.crt` is the CA to verify against.
+- The `status` procedure needs `run-service`; without it site-manager returns 400 (`getServiceObject` in
+  `site-manager/pkg/service/cr_manager.go`), so a 200 for `status` is only possible for a registered service.
 - SiteManager resources live in the namespaces of the services they describe, not in the site-manager namespace.
 - site-manager is deployed by pure Helm, Application Deployer (restricted rights) and Argo CD. Some of these never run
   `helm test` and some deploy without cluster-scoped rights (`createClusterAdminEntities: false`, `crd.install: false`).

@@ -145,16 +145,26 @@ When front authentication is enabled (`env.FRONT_HTTP_AUTH` is `"True"`), the su
 - **THEN** the rejection checks do not run and do not fail the run
 
 ### Requirement: Procedure requests are validated
-The suite SHALL verify that `POST /sitemanager` returns 200 for the `list` and `status` procedures, and 400 for an
-unknown procedure or a status request for a service that is not registered.
+The suite SHALL verify that `POST /sitemanager` returns 200 for the `list` procedure and for a `status` request for a
+registered service, and 400 for an unknown procedure, a `status` request without a service, or a `status` request for
+a service that is not registered.
 
 #### Scenario: List procedure
 - **WHEN** the suite sends `{"procedure": "list"}` with the `sm-auth-sa` token
 - **THEN** the response status is 200
 
-#### Scenario: Status procedure
-- **WHEN** the suite sends `{"procedure": "status"}` with the `sm-auth-sa` token
-- **THEN** the response status is 200
+#### Scenario: Status procedure for a registered service
+- **WHEN** at least one service is registered and the suite sends
+  `{"procedure": "status", "run-service": "<registered service>"}` with the `sm-auth-sa` token
+- **THEN** the response status is 200 and the response contains the status of that service
+
+#### Scenario: No registered services
+- **WHEN** no services are registered with site-manager
+- **THEN** the status check for a registered service does not run and does not fail the run
+
+#### Scenario: Status procedure without a service
+- **WHEN** the suite sends `{"procedure": "status"}` without `run-service`
+- **THEN** the response status is 400
 
 #### Scenario: Unknown procedure
 - **WHEN** the suite sends a request with a procedure name that site-manager does not support

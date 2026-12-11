@@ -16,7 +16,8 @@ Manager should follow the same model.
   Robot Framework suite that verifies an installed site-manager:
   - site-manager pods (and paas-geo-monitor pods, when installed) are Running and Ready;
   - the REST API answers over the configured scheme (HTTPS or HTTP): `/health`, `GET /sitemanager` with a valid
-    token, `POST` `list` and `status`, `400` for an unknown procedure and for an unknown service;
+    token, `POST` `list`, and `status` for a registered service; `400` for an unknown procedure, for `status` without
+    a service and for an unknown service;
   - when front authentication is enabled, `401` without a token and `403` with an invalid token;
   - `GET /sitemanager` and the `list` procedure return the same services; when sm-dummy is registered, its status is
     reported (skipped when no sm-dummy is registered);

@@ -5,7 +5,7 @@
 - [x] 1.1 Create `integration-tests/` with a Dockerfile `FROM` an exact `qubership-docker-integration-tests` 0.6.x
   version, the Robot suite folder and a service checker that waits until the site-manager Deployment is ready; verify
   `docker build` succeeds and the image starts and runs Robot against an empty suite
-- [ ] 1.2 Add `site-manager-integration-tests` to `.qubership/docker-build-config.cfg`; verify the `push.yml` build on
+- [x] 1.2 Add `site-manager-integration-tests` to `.qubership/docker-build-config.cfg`; verify the `push.yml` build on
   the branch publishes `ghcr.io/netcracker/site-manager-integration-tests:<branch tag>` for `linux/amd64` and
   `linux/arm64`
 - [x] 1.3 Copy the sm-client sources into the test image and install `requirements-sc.txt`; set the image build
@@ -39,8 +39,9 @@
   registered services and with at least one registered service
 - [ ] 3.4 Add the 401/403 checks, skipped when front auth is off; verify they pass with `FRONT_HTTP_AUTH: "True"` and
   show as skipped with `"False"`
-- [ ] 3.5 Add the procedure validation checks (`list` and `status` 200, unknown procedure 400 with the supported list,
-  unknown service 400); verify they pass on a test install and that the suite sends no `active`, `standby` or
+- [ ] 3.5 Add the procedure validation checks (`list` 200, `status` 200 for a registered service and skipped when none
+  is registered, `status` without a service 400, unknown procedure 400 with the supported list, unknown service 400);
+  verify they pass on a test install and that the suite sends no `active`, `standby` or
   `disable` request (code review and site-manager log)
 - [ ] 3.6 Add the sm-dummy status check, skipped when sm-dummy is not registered; verify it passes with sm-dummy
   deployed and registered and is skipped without it
