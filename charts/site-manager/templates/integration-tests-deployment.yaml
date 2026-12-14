@@ -84,7 +84,7 @@ spec:
             command:
               - sh
               - -c
-              - grep -q "RESULT: TESTS PASSED" /opt/robot/output/result.txt
+              - 'grep -q "RESULT: TESTS PASSED" /opt/robot/output/result.txt'
           initialDelaySeconds: 10
           periodSeconds: 10
           timeoutSeconds: 5
