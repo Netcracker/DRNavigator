@@ -60,7 +60,7 @@
 
 - [ ] 4.1 Install site-manager with `integrationTests.install: true` on a test cluster; verify the test pod becomes
   Ready and its log ends with `RESULT: TESTS PASSED`
-- [ ] 4.2 Upgrade the release without other value changes; verify a new test pod replaces the old one and runs again
+- [x] 4.2 Upgrade the release without other value changes; verify a new test pod replaces the old one and runs again
 - [ ] 4.3 Force a failing test and, separately, a run longer than `integrationTests.timeout`; verify the pod stays not
   Ready and the log shows the failure or the time limit and `RESULT: TESTS FAILED`
 - [ ] 4.4 Install with `createClusterAdminEntities: false` and `crd.install: false` (CRDs and RBAC applied from

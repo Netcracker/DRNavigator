@@ -170,7 +170,12 @@ class SiteManagerLibrary:  # pylint: disable=too-many-instance-attributes
         failed = {}
         succeeded = []
         for service in services:
-            response = self._post({"procedure": "status", "run-service": service})
+            try:
+                response = self._post({"procedure": "status", "run-service": service})
+            except requests.RequestException as e:
+                # site-manager waits for the service, so an unreachable service can outlast the request timeout
+                failed[service] = f"{type(e).__name__}: {e}"
+                continue
             if response.status_code == 200 and service in (response.json().get("services") or {}):
                 succeeded.append(service)
             else:
