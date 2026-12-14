@@ -31,11 +31,12 @@
 
 ## 3. Test suites
 
-- [ ] 3.1 Add the pod check for site-manager and, when installed, paas-geo-monitor; verify it passes on a healthy
-  install, fails naming the pod when site-manager is scaled to 0, and is skipped with `paasGeoMonitor.install: false`
+- [x] 3.1 Add the pod check for site-manager and, when installed, paas-geo-monitor; verify it passes on a healthy
+  install, fails naming the pod when a pod is Running but not Ready, is skipped with `paasGeoMonitor.install: false`,
+  and that the run fails before the suite starts when site-manager is scaled to 0
 - [x] 3.2 Add the `/health` check over the configured scheme with CA verification; verify it passes with
   `tls.enabled` true and false
-- [ ] 3.3 Add the service list check comparing `GET /sitemanager` with the `list` procedure; verify it passes with no
+- [x] 3.3 Add the service list check comparing `GET /sitemanager` with the `list` procedure; verify it passes with no
   registered services and with at least one registered service
 - [x] 3.4 Add the 401/403 checks, skipped when front auth is off; verify they pass with `FRONT_HTTP_AUTH: "True"` and
   show as skipped with `"False"`
@@ -43,7 +44,7 @@
   services logged, and skipped when none is registered, `status` without a service 400, unknown procedure 400 with
   the supported list, unknown service 400); verify they pass on a test install and that the suite sends no `active`,
   `standby` or `disable` request (code review and site-manager log)
-- [ ] 3.6 Add the sm-dummy status check, skipped when sm-dummy is not registered; verify it passes with sm-dummy
+- [x] 3.6 Add the sm-dummy status check, skipped when sm-dummy is not registered; verify it passes with sm-dummy
   deployed and registered and is skipped without it
 - [x] 3.7 Add the external host check, skipped when no route is created or the host does not resolve; verify all three
   cases on a test install, each skip logging its reason
@@ -64,7 +65,7 @@
 - [x] 4.2 Upgrade the release without other value changes; verify a new test pod replaces the old one and runs again
 - [x] 4.3 Force a failing test and, separately, a run longer than `integrationTests.timeout`; verify the pod stays not
   Ready and the log shows the failure or the time limit and `RESULT: TESTS FAILED`
-- [ ] 4.4 Install with `createClusterAdminEntities: false` and `crd.install: false` (CRDs and RBAC applied from
+- [x] 4.4 Install with `createClusterAdminEntities: false` and `crd.install: false` (CRDs and RBAC applied from
   `manifests/`); verify the tests run and report without extra permissions
 - [x] 4.5 Run `~/drnavigator_local_ci.sh` in the mode for chart and Dockerfile changes; verify it passes before
   pushing each code PR
