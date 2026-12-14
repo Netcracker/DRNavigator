@@ -33,35 +33,36 @@
 
 - [ ] 3.1 Add the pod check for site-manager and, when installed, paas-geo-monitor; verify it passes on a healthy
   install, fails naming the pod when site-manager is scaled to 0, and is skipped with `paasGeoMonitor.install: false`
-- [ ] 3.2 Add the `/health` check over the configured scheme with CA verification; verify it passes with
+- [x] 3.2 Add the `/health` check over the configured scheme with CA verification; verify it passes with
   `tls.enabled` true and false
 - [ ] 3.3 Add the service list check comparing `GET /sitemanager` with the `list` procedure; verify it passes with no
   registered services and with at least one registered service
-- [ ] 3.4 Add the 401/403 checks, skipped when front auth is off; verify they pass with `FRONT_HTTP_AUTH: "True"` and
+- [x] 3.4 Add the 401/403 checks, skipped when front auth is off; verify they pass with `FRONT_HTTP_AUTH: "True"` and
   show as skipped with `"False"`
-- [ ] 3.5 Add the procedure validation checks (`list` 200, `status` 200 for at least one registered service, failing
-  services logged, and skipped when none is registered, `status` without a service 400, unknown procedure 400 with the supported list, unknown service 400);
-  verify they pass on a test install and that the suite sends no `active`, `standby` or
-  `disable` request (code review and site-manager log)
+- [x] 3.5 Add the procedure validation checks (`list` 200, `status` 200 for at least one registered service, failing
+  services logged, and skipped when none is registered, `status` without a service 400, unknown procedure 400 with
+  the supported list, unknown service 400); verify they pass on a test install and that the suite sends no `active`,
+  `standby` or `disable` request (code review and site-manager log)
 - [ ] 3.6 Add the sm-dummy status check, skipped when sm-dummy is not registered; verify it passes with sm-dummy
   deployed and registered and is skipped without it
-- [ ] 3.7 Add the external host check, skipped when no route is created or the host does not resolve; verify all three
+- [x] 3.7 Add the external host check, skipped when no route is created or the host does not resolve; verify all three
   cases on a test install, each skip logging its reason
-- [ ] 3.8 Add the container hardening check using the base image keyword; verify it passes with chart defaults and
+- [x] 3.8 Add the container hardening check using the base image keyword; verify it passes with chart defaults and
   fails naming the rule when a site-manager security setting is relaxed on a test install
-- [ ] 3.9 Add the sm-client check: write a one-site config (token from the mounted secret, CA when TLS is on), run
+- [x] 3.9 Add the sm-client check: write a one-site config (token from the mounted secret, CA when TLS is on), run
   `status` and `list`; verify both exit 0 and show the same services as `GET /sitemanager` (`status`: the `stateful`
-  module only) with `tls.enabled` true and false, and that no state-changing sm-client command is used (code review and site-manager log)
+  module only) with `tls.enabled` true and false, and that no state-changing sm-client command is used (code review
+  and site-manager log)
 - [ ] 3.10 Assign tags to every test and document running the tests, tag selection and reading the result (log
   summary, `RESULT:` line, readiness, skipped count) in `documentation/public/installation.md`; verify a run with
   `integrationTests.tags` set runs only the tagged tests and the documented steps work as written
 
 ## 4. Integration checks
 
-- [ ] 4.1 Install site-manager with `integrationTests.install: true` on a test cluster; verify the test pod becomes
+- [x] 4.1 Install site-manager with `integrationTests.install: true` on a test cluster; verify the test pod becomes
   Ready and its log ends with `RESULT: TESTS PASSED`
 - [x] 4.2 Upgrade the release without other value changes; verify a new test pod replaces the old one and runs again
-- [ ] 4.3 Force a failing test and, separately, a run longer than `integrationTests.timeout`; verify the pod stays not
+- [x] 4.3 Force a failing test and, separately, a run longer than `integrationTests.timeout`; verify the pod stays not
   Ready and the log shows the failure or the time limit and `RESULT: TESTS FAILED`
 - [ ] 4.4 Install with `createClusterAdminEntities: false` and `crd.install: false` (CRDs and RBAC applied from
   `manifests/`); verify the tests run and report without extra permissions

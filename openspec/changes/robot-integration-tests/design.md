@@ -61,6 +61,11 @@ version) and adds only the Robot suites, small helpers and the sm-client sources
 client, HTTP libraries, the PlatformLibrary keywords (pod checks, container hardening), the entrypoint that waits for
 the service, runs Robot with tag selection, writes the result file and keeps the container alive.
 
+The service checker the entrypoint calls waits until the site-manager Deployment is ready and, when TLS is on, until
+the mounted `ca.crt` verifies the certificate site-manager serves. An upgrade that changes the certificate's DNS names
+(for example the Ingress host) reissues it; site-manager reloads it at once, while the secret mounted in the test pod
+is refreshed up to a minute later.
+
 Alternative: a custom Python/pytest image reusing `tests/cloud_test`. Rejected: it would not match the result format
 other components use, and the existing tests depend on sm-dummy and a Kubemarine setup.
 
