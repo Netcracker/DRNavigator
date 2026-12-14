@@ -128,12 +128,13 @@ class SiteManagerLibrary:  # pylint: disable=too-many-instance-attributes
         if not 200 <= response.status_code < 300:
             raise AssertionError(f"/health returned {response.status_code}: {response.text[:500]}")
 
-    def get_registered_services(self) -> List[str]:
-        """Names of the services returned by GET /sitemanager."""
+    def get_registered_services(self, module: str = "") -> List[str]:
+        """Names of the services returned by GET /sitemanager, only those of `module` when it is given."""
         response = self._get("/sitemanager")
         self._expect(response, 200)
-        services = sorted((response.json().get("services") or {}).keys())
-        logger.info(f"Registered services: {services}")
+        services = sorted(name for name, obj in (response.json().get("services") or {}).items()
+                          if not module or (obj or {}).get("module") == module)
+        logger.info(f"Registered services{f' of module {module}' if module else ''}: {services}")
         return services
 
     def get_list_procedure_services(self) -> List[str]:
@@ -158,13 +159,27 @@ class SiteManagerLibrary:  # pylint: disable=too-many-instance-attributes
         self._expect(self._get("/sitemanager", token=secrets.token_hex(32)), 403)
 
     def status_of_registered_service_should_succeed(self):
+        """Passes when status succeeds for at least one registered service.
+
+        site-manager forwards status to each service, so one unhealthy service must not fail the check; the services
+        whose status request fails are logged as warnings.
+        """
         services = self.get_registered_services()
         if not services:
             raise SkipExecution("no services are registered with site-manager")
-        response = self._post({"procedure": "status", "run-service": services[0]})
-        self._expect(response, 200)
-        if services[0] not in (response.json().get("services") or {}):
-            raise AssertionError(f"Status response does not contain {services[0]}: {response.text[:500]}")
+        failed = {}
+        succeeded = []
+        for service in services:
+            response = self._post({"procedure": "status", "run-service": service})
+            if response.status_code == 200 and service in (response.json().get("services") or {}):
+                succeeded.append(service)
+            else:
+                failed[service] = f"{response.status_code}: {response.text[:300]}"
+        for service, error in failed.items():
+            logger.warn(f"Status of {service} failed: {error}")
+        if not succeeded:
+            raise AssertionError(f"Status failed for every registered service: {failed}")
+        logger.info(f"Status succeeded for {succeeded}")
 
     def status_without_service_should_be_rejected(self):
         """site-manager requires run-service for status (getServiceObject in pkg/service/cr_manager.go)."""
@@ -255,14 +270,32 @@ class SiteManagerLibrary:  # pylint: disable=too-many-instance-attributes
             raise AssertionError(f"Cannot find the service list in sm-client output:\n{out}")
         return sorted(ast.literal_eval(match.group(1)))
 
-    def sm_client_status_services(self) -> List[str]:
+    def sm_client_status_services(self, expected: List[str]) -> List[str]:
+        """Services in the sm-client status table, read with the help of the expected names.
+
+        The table wraps names longer than 50 characters onto the next lines, so a row cannot be told from the
+        continuation of a long name. The first-column pieces are joined and split back into the expected names;
+        text that matches no expected name is returned as it is, so the comparison reports it.
+        """
         out = self._sm_client("status")
-        services = []
+        column = ""
         for line in out.splitlines():
-            cells = [c.strip() for c in line.strip().strip("|").split("|")]
-            if not line.startswith("|") or not cells or not cells[0]:
+            if not line.startswith("|"):
                 continue
-            if cells[0] == "Service" or set(cells[0]) == {"-"}:
+            first = line.strip().strip("|").split("|")[0].strip()
+            if first and first != "Service" and set(first) != {"-"}:
+                column += first
+        names = sorted(expected, key=len, reverse=True)
+        shown = []
+        while column:
+            name = next((n for n in names if column.startswith(n)), None)
+            if name is None:
+                # Unexpected text up to the next expected name
+                starts = [i for i in (column.find(n, 1) for n in names) if i > 0]
+                end = min(starts) if starts else len(column)
+                shown.append(column[:end])
+                column = column[end:]
                 continue
-            services.append(cells[0])
-        return sorted(services)
+            shown.append(name)
+            column = column[len(name):]
+        return sorted(shown)

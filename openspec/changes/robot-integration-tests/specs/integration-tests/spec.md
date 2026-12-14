@@ -155,8 +155,10 @@ a service that is not registered.
 
 #### Scenario: Status procedure for a registered service
 - **WHEN** at least one service is registered and the suite sends
-  `{"procedure": "status", "run-service": "<registered service>"}` with the `sm-auth-sa` token
-- **THEN** the response status is 200 and the response contains the status of that service
+  `{"procedure": "status", "run-service": "<registered service>"}` with the `sm-auth-sa` token for each registered
+  service
+- **THEN** at least one response status is 200 and that response contains the status of its service
+- **AND** the services whose status request fails are reported in the log and do not fail the check on their own
 
 #### Scenario: No registered services
 - **WHEN** no services are registered with site-manager
@@ -182,7 +184,9 @@ site-manager CA certificate, and SHALL NOT run any sm-client command that change
 #### Scenario: sm-client status and list
 - **WHEN** the suite runs sm-client `status` and `list` with a one-site configuration that points to the installation
 - **THEN** both commands exit with code 0
-- **AND** the services they show are the same set as `GET /sitemanager` returns
+- **AND** `list` shows the same set of services as `GET /sitemanager` returns
+- **AND** `status` shows the same set of services as `GET /sitemanager` returns for the `stateful` module, the
+  module sm-client processes by default
 
 #### Scenario: Only read-only commands
 - **WHEN** the sm-client checks run

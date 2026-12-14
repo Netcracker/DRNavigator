@@ -13,6 +13,8 @@ Constraints that shape the approach:
   The certificate in `sm-certs` covers `site-manager.<namespace>.svc`; its `ca.crt` is the CA to verify against.
 - The `status` procedure needs `run-service`; without it site-manager returns 400 (`getServiceObject` in
   `site-manager/pkg/service/cr_manager.go`), so a 200 for `status` is only possible for a registered service.
+  site-manager forwards `status` to the service, so the answer also depends on that service; the suite requests every
+  registered service and needs one 200, so one unhealthy DR service does not fail the site-manager check.
 - SiteManager resources live in the namespaces of the services they describe, not in the site-manager namespace.
 - site-manager is deployed by pure Helm, Application Deployer (restricted rights) and Argo CD. Some of these never run
   `helm test` and some deploy without cluster-scoped rights (`createClusterAdminEntities: false`, `crd.install: false`).
@@ -112,6 +114,9 @@ the main addition. At run time the suite writes a one-site sm-client configurati
 `site-manager.<namespace>.svc` over the configured scheme, takes the token from an environment variable filled from the
 mounted `sm-auth-sa-token` (`token.from_env`), and sets `cacert` to the mounted `ca.crt` when `tls.enabled` is `true`.
 It runs only `status` and `list`, checks the exit code, and compares the services shown with `GET /sitemanager`.
+`status` shows only the services of the modules in sm-client's flow (`stateful` by default), so its comparison uses
+the registered services of the `stateful` module. The status table wraps names longer than 50 characters, so the
+suite reads the service column with the expected names rather than row by row.
 
 The direct REST checks stay: sm-client does not expose `/health`, the 401/403 responses or the 400 validation errors.
 

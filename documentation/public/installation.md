@@ -372,13 +372,13 @@ finish in time is stopped and reported as failed.
 | `GET /sitemanager` matches the `list` procedure  | `smoke`, `api`, `services`   |                                                           |
 | 401 without a token, 403 with an invalid token   | `api`, `auth`                | `env.FRONT_HTTP_AUTH` is not true                         |
 | `list` returns 200                               | `api`, `procedures`          |                                                           |
-| `status` of a registered service returns 200     | `api`, `procedures`          | no service is registered                                  |
+| `status` returns 200 for a registered service    | `api`, `procedures`          | no service is registered                                  |
 | `status` without a service returns 400           | `api`, `procedures`          |                                                           |
 | Unknown procedure returns 400                    | `api`, `procedures`          |                                                           |
 | `status` of an unknown service returns 400       | `api`, `procedures`          |                                                           |
 | sm-dummy status is reported                      | `api`, `sm-dummy`            | no sm-dummy service is registered                         |
 | sm-client `list` shows the registered services   | `sm-client`                  |                                                           |
-| sm-client `status` shows the registered services | `sm-client`                  |                                                           |
+| sm-client `status` shows the `stateful` services | `sm-client`                  |                                                           |
 | `/health` answers through the external host      | `external-host`              | no Ingress or HTTPRoute is created, or the host does not resolve from the pod |
 | Container hardening rules CH1-CH12               | `container-hardening`        |                                                           |
 

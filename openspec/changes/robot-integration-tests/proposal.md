@@ -24,7 +24,7 @@ Manager should follow the same model.
   - the endpoint answers through the configured external host (skipped when no Ingress or HTTPRoute is created);
   - container hardening of site-manager pods;
   - sm-client, bundled in the image from the same commit, runs `status` and `list` against the installation and shows
-    the same services as the API, so both the client and the server side are tested.
+    the same services as the API (`status`: the services of the `stateful` module, which sm-client processes by default), so both the client and the server side are tested.
 - New optional test Deployment in the site-manager Helm chart, off by default, enabled with
   `integrationTests.install`, with `integrationTests.tags` to select tests and `integrationTests.timeout`. It runs the
   suite on every install and upgrade, keeps the result in its log, and becomes Ready only when all selected tests

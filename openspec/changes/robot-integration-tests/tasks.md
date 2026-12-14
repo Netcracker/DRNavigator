@@ -39,8 +39,8 @@
   registered services and with at least one registered service
 - [ ] 3.4 Add the 401/403 checks, skipped when front auth is off; verify they pass with `FRONT_HTTP_AUTH: "True"` and
   show as skipped with `"False"`
-- [ ] 3.5 Add the procedure validation checks (`list` 200, `status` 200 for a registered service and skipped when none
-  is registered, `status` without a service 400, unknown procedure 400 with the supported list, unknown service 400);
+- [ ] 3.5 Add the procedure validation checks (`list` 200, `status` 200 for at least one registered service, failing
+  services logged, and skipped when none is registered, `status` without a service 400, unknown procedure 400 with the supported list, unknown service 400);
   verify they pass on a test install and that the suite sends no `active`, `standby` or
   `disable` request (code review and site-manager log)
 - [ ] 3.6 Add the sm-dummy status check, skipped when sm-dummy is not registered; verify it passes with sm-dummy
@@ -50,8 +50,8 @@
 - [ ] 3.8 Add the container hardening check using the base image keyword; verify it passes with chart defaults and
   fails naming the rule when a site-manager security setting is relaxed on a test install
 - [ ] 3.9 Add the sm-client check: write a one-site config (token from the mounted secret, CA when TLS is on), run
-  `status` and `list`; verify both exit 0 and show the same services as `GET /sitemanager` with `tls.enabled` true and
-  false, and that no state-changing sm-client command is used (code review and site-manager log)
+  `status` and `list`; verify both exit 0 and show the same services as `GET /sitemanager` (`status`: the `stateful`
+  module only) with `tls.enabled` true and false, and that no state-changing sm-client command is used (code review and site-manager log)
 - [ ] 3.10 Assign tags to every test and document running the tests, tag selection and reading the result (log
   summary, `RESULT:` line, readiness, skipped count) in `documentation/public/installation.md`; verify a run with
   `integrationTests.tags` set runs only the tagged tests and the documented steps work as written
