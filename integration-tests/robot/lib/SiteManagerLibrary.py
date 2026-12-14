@@ -11,7 +11,8 @@ import re
 import secrets
 import socket
 import subprocess
-from typing import Dict, List, Optional
+import tempfile
+from typing import Dict, List
 
 import requests
 import yaml
@@ -23,11 +24,14 @@ from robot.api.exceptions import SkipExecution
 # Same values Go's strconv.ParseBool accepts as true; site-manager reads FRONT_HTTP_AUTH with it
 _GO_TRUE = {"1", "t", "T", "TRUE", "true", "True"}
 _REQUEST_TIMEOUT = 30
+# Marker for "send the sm-auth-sa token"; None sends no Authorization header
+_SA_TOKEN = object()
 # sm-client commands that change DR state; the suite must never run them
 _SM_CLIENT_READ_ONLY = ("status", "list")
 
 
-class SiteManagerLibrary:
+class SiteManagerLibrary:  # pylint: disable=too-many-instance-attributes
+    """Keywords for the site-manager integration tests; settings come from the chart environment variables."""
     ROBOT_LIBRARY_SCOPE = "GLOBAL"
 
     def __init__(self):
@@ -61,12 +65,12 @@ class SiteManagerLibrary:
         with open(self.token_file, encoding="utf-8") as f:
             return f.read().strip()
 
-    def _headers(self, token: Optional[str] = "default") -> Dict[str, str]:
-        if token == "default":
+    def _headers(self, token=_SA_TOKEN) -> Dict[str, str]:
+        if token is _SA_TOKEN:
             token = self._token()
         return {"Authorization": f"Bearer {token}"} if token else {}
 
-    def _get(self, path: str, token: Optional[str] = "default") -> requests.Response:
+    def _get(self, path: str, token=_SA_TOKEN) -> requests.Response:
         response = requests.get(f"{self.url}{path}", headers=self._headers(token), verify=self._verify,
                                 timeout=_REQUEST_TIMEOUT)
         logger.info(f"GET {path} -> {response.status_code}")
@@ -199,11 +203,12 @@ class SiteManagerLibrary:
         try:
             socket.getaddrinfo(self.external_host, None)
         except socket.gaierror as e:
-            raise SkipExecution(f"external host {self.external_host} does not resolve from the test pod: {e}")
+            raise SkipExecution(f"external host {self.external_host} does not resolve from the test pod: {e}") from e
         scheme = "https" if self.tls_enabled else "http"
         # The external certificate may come from the ingress controller or the gateway, not from sm-certs
         urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
-        response = requests.get(f"{scheme}://{self.external_host}/health", verify=False, timeout=_REQUEST_TIMEOUT)
+        response = requests.get(f"{scheme}://{self.external_host}/health", verify=False,
+                                timeout=_REQUEST_TIMEOUT)
         logger.info(f"GET {scheme}://{self.external_host}/health -> {response.status_code}")
         if not 200 <= response.status_code < 300:
             raise AssertionError(f"{self.external_host}/health returned {response.status_code}")
@@ -226,15 +231,18 @@ class SiteManagerLibrary:
             if self.ca_file and os.path.isfile(self.ca_file):
                 site["cacert"] = self.ca_file
         conf = {"sites": [site], "sm-client": {"http_auth": self.front_auth}}
-        conf_path = "/tmp/sm-client-config.yaml"
-        with open(conf_path, "w", encoding="utf-8") as f:
+        with tempfile.NamedTemporaryFile("w", suffix=".yaml", delete=False, encoding="utf-8") as f:
             yaml.safe_dump(conf, f)
+            conf_path = f.name
         env = dict(os.environ, SM_CLIENT_TOKEN=self._token())
         args = ["./sm-client", "-c", conf_path, "--no-progress-table", command]
         if self.tls_enabled and "cacert" not in site:
             args.insert(1, "-k")
-        result = subprocess.run(args, cwd=self.sm_client_home, env=env, capture_output=True, text=True,
-                                timeout=120, check=False)
+        try:
+            result = subprocess.run(args, cwd=self.sm_client_home, env=env, capture_output=True,
+                                    text=True, timeout=120, check=False)
+        finally:
+            os.remove(conf_path)
         logger.info(f"sm-client {command} exit {result.returncode}\nstdout:\n{result.stdout}\nstderr:\n{result.stderr}")
         if result.returncode != 0:
             raise AssertionError(f"sm-client {command} exited with {result.returncode}: {result.stderr[-1000:]}")
