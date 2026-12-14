@@ -65,9 +65,9 @@
   Ready and the log shows the failure or the time limit and `RESULT: TESTS FAILED`
 - [ ] 4.4 Install with `createClusterAdminEntities: false` and `crd.install: false` (CRDs and RBAC applied from
   `manifests/`); verify the tests run and report without extra permissions
-- [ ] 4.5 Run `~/drnavigator_local_ci.sh` in the mode for chart and Dockerfile changes; verify it passes before
+- [x] 4.5 Run `~/drnavigator_local_ci.sh` in the mode for chart and Dockerfile changes; verify it passes before
   pushing each code PR
-- [ ] 4.6 Build the site-manager EE chart from the branch transfer image; verify the rendered test image points to
+- [x] 4.6 Build the site-manager EE chart from the branch transfer image; verify the rendered test image points to
   the internal registry with no EE change
 
 ## Workflow follow-up
