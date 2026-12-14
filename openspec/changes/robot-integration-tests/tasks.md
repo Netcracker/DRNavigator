@@ -53,7 +53,7 @@
   `status` and `list`; verify both exit 0 and show the same services as `GET /sitemanager` (`status`: the `stateful`
   module only) with `tls.enabled` true and false, and that no state-changing sm-client command is used (code review
   and site-manager log)
-- [ ] 3.10 Assign tags to every test and document running the tests, tag selection and reading the result (log
+- [x] 3.10 Assign tags to every test and document running the tests, tag selection and reading the result (log
   summary, `RESULT:` line, readiness, skipped count) in `documentation/public/installation.md`; verify a run with
   `integrationTests.tags` set runs only the tagged tests and the documented steps work as written
 
