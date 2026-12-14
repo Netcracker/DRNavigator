@@ -57,9 +57,10 @@ Alternatives:
 ### Base image `qubership-docker-integration-tests`
 
 The test image `site-manager-integration-tests` is built from `qubership-docker-integration-tests` (pinned 0.6.x
-version) and adds only the Robot suites, small helpers and the sm-client sources. The base image provides Robot Framework, the Kubernetes
-client, HTTP libraries, the PlatformLibrary keywords (pod checks, container hardening), the entrypoint that waits for
-the service, runs Robot with tag selection, writes the result file and keeps the container alive.
+version) and adds only the Robot suites, small helpers and the sm-client sources. The base image provides Robot
+Framework, the Kubernetes client, HTTP libraries, the PlatformLibrary keywords (pod checks, container hardening),
+the entrypoint that waits for the service, runs Robot with tag selection, writes the result file and keeps the
+container alive.
 
 The service checker the entrypoint calls waits until the site-manager Deployment is ready and, when TLS is on, until
 the mounted `ca.crt` verifies the certificate site-manager serves. An upgrade that changes the certificate's DNS names
@@ -137,8 +138,8 @@ Alternatives:
 ### Image build and release
 
 `integration-tests/` holds the Dockerfile, Robot suites and helpers. The image build context is the repository root
-(`.`), so the Dockerfile can copy the sm-client sources; a `.dockerignore` limits the context to what the image needs.
-The image is added to
+(`.`), so the Dockerfile can copy the sm-client sources; `integration-tests/docker/Dockerfile.dockerignore`, which
+applies to this Dockerfile only, limits the context to what the image needs. The image is added to
 `.qubership/docker-build-config.cfg`, so it is built and pushed to `ghcr.io/netcracker` with the other DRNavigator
 images, and to `.qubership/helm-charts-release-config.yaml`, so its tag is pinned on release. site-manager EE needs no
 change: its `build.sh` already rewrites `ghcr.io/netcracker/` images to the internal registry.
@@ -155,8 +156,8 @@ change: its `build.sh` already rewrites `ghcr.io/netcracker/` images to the inte
 - [The base image changes its entrypoint or result format] → Pin an exact base image version and update it on purpose.
 - [sm-client gets a new Python dependency that the test image lacks] → The test image installs from
   `requirements-sc.txt`, so a new dependency is picked up by the next build.
-- [The build context grows to the whole repository] → A `.dockerignore` keeps only `integration-tests/` and the
-  sm-client sources.
+- [The build context grows to the whole repository] → `integration-tests/docker/Dockerfile.dockerignore` keeps only
+  `integration-tests/` and the sm-client sources, and applies to this Dockerfile only.
 - [sm-client output format changes] → The suite compares service names, not table layout, so cosmetic changes do not
   fail it; a real change in what sm-client shows does, which is the point of the check.
 - [Installing an older chart version with `integrationTests` values] → `values.schema.json` allows extra properties, so
