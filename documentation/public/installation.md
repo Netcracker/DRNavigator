@@ -358,8 +358,10 @@ starts on every `helm install` and `helm upgrade`, even when no values change. T
 kubectl rollout restart deployment/site-manager-integration-tests -n <site-manager namespace>
 ```
 
-The pod first waits up to 2 minutes for the `site-manager` Deployment to be ready, then runs the tests.
-`integrationTests.timeout` (300 seconds by default) limits the whole run, including this wait. A run that does not
+The pod first waits up to 2 minutes for the `site-manager` Deployment to be ready and, when `tls.enabled` is `true`,
+for the mounted `ca.crt` to verify the certificate site-manager serves, then runs the tests. An upgrade that reissues
+the certificate (for example, a changed Ingress host) can show `certificate not verified` lines in the log while the
+mounted Secret is refreshed; this is expected. `integrationTests.timeout` (300 seconds by default) limits the whole run, including this wait. A run that does not
 finish in time is stopped and reported as failed.
 
 #### Tests and Tags
@@ -381,6 +383,10 @@ finish in time is stopped and reported as failed.
 | sm-client `status` shows the `stateful` services | `sm-client`                  |                                                           |
 | `/health` answers through the external host      | `external-host`              | no Ingress or HTTPRoute is created, or the host does not resolve from the pod |
 | Container hardening rules CH1-CH12               | `container-hardening`        |                                                           |
+
+site-manager forwards `status` to each service, so the `status` test requests every registered service and passes
+when at least one answers. Services whose status request fails, for example because the service is down or rejects
+the call, are logged as warnings and do not fail the run.
 
 `integrationTests.tags` takes a Robot Framework tag expression; empty runs all tests. Examples:
 
