@@ -1,4 +1,4 @@
-FROM --platform=$BUILDPLATFORM python:3.13.11-alpine3.22
+FROM --platform=$BUILDPLATFORM python:3.15.2-alpine3.25@sha256:1142f8d998f17781f98d18136dfa8f0793e30694ef1d495f3b64490b0efc570c
 
 USER root
 
