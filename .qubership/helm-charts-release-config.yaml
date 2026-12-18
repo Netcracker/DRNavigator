@@ -7,3 +7,4 @@ charts:
     image:
       - ghcr.io/netcracker/site-manager:${release}
       - ghcr.io/netcracker/paas-geo-monitor:${release}
+      - ghcr.io/netcracker/site-manager-integration-tests:${release}

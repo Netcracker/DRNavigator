@@ -1,0 +1,12 @@
+# Build context of integration-tests/docker/Dockerfile (the repository root).
+# Applies to this Dockerfile only; the other images keep their own context.
+*
+!integration-tests/docker/sm_service_checker.py
+!integration-tests/docker/run_tests.sh
+!integration-tests/robot/
+!requirements-sc.txt
+!smclient.py
+!version
+!sm-client
+!sm_client/
+**/__pycache__

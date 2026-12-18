@@ -234,6 +234,28 @@
         }
       }
     },
+    "integrationTests": {
+      "type": "object",
+      "properties": {
+        "install": {
+          "type": "boolean"
+        },
+        "image": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "string"
+        },
+        "timeout": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "resources": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    },
     "paasGeoMonitor": {
       "type": "object",
       "properties": {

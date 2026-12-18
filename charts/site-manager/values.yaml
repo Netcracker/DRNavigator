@@ -111,6 +111,23 @@ CLOUD_PUBLIC_HOST: "example.com"
 crd:
   install: true
 
+integrationTests:
+  # Deploy the integration tests pod. It runs the Robot suite on every install and upgrade
+  # and reports the result in its log and readiness.
+  install: false
+  image: ghcr.io/netcracker/site-manager-integration-tests:main
+  # Robot tag expression to select tests, for example "smoke" or "apiORpods". Empty runs all applicable tests.
+  tags: ""
+  # Time limit for the run in seconds, including the wait for site-manager to be ready
+  timeout: 300
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
 paasGeoMonitor:
   image: ghcr.io/netcracker/paas-geo-monitor:main
   install: false
