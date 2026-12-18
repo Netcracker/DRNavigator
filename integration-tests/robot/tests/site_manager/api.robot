@@ -29,6 +29,8 @@ List Procedure Succeeds
     Get List Procedure Services
 
 Status Procedure Succeeds For A Registered Service
+    [Documentation]    Uses the services already registered with site-manager; the suite creates none.
+    ...                Skipped when no service is registered.
     [Tags]    api    procedures
     Status Of Registered Service Should Succeed
 
@@ -45,5 +47,7 @@ Status Of Unknown Service Is Rejected
     Status Of Unknown Service Should Be Rejected
 
 Sm-Dummy Status Is Reported
+    [Documentation]    Optional check. Needs an sm-dummy service deployed and registered with site-manager
+    ...                before the run; the suite does not create one. Skipped when none is registered.
     [Tags]    api    sm-dummy
     Sm Dummy Status Should Be Reported

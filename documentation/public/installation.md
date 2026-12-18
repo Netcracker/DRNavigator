@@ -349,6 +349,12 @@ also work in restricted-rights installations. The tests call the site-manager AP
 The tests only read. They send the `list` and `status` procedures and `GET` requests, and run sm-client `list` and
 `status`; they never send `active`, `standby` or `disable`.
 
+The tests check the installation as it is deployed. They never create, change or delete services, SiteManager CRs
+or other resources, because a temporary service would join the DR set site-manager manages and would need write
+rights the test Role does not have. Tests that need a registered service use the ones already there and are skipped
+when there are none: `status` needs at least one registered service, and the sm-dummy check needs an sm-dummy
+service deployed and registered before the run. A skipped test does not fail the run.
+
 #### When the Tests Run
 
 The test pod runs the suite once after it starts, then keeps running to hold the result. A new pod, and so a new run,
