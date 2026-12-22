@@ -16,14 +16,16 @@ Manager should follow the same model.
   Robot Framework suite that verifies an installed site-manager:
   - site-manager pods (and paas-geo-monitor pods, when installed) are Running and Ready;
   - the REST API answers over the configured scheme (HTTPS or HTTP): `/health`, `GET /sitemanager` with a valid
-    token, `POST` `list` and `status`, `400` for an unknown procedure and for an unknown service;
+    token, `POST` `list`, and `status` for a registered service; `400` for an unknown procedure, for `status` without
+    a service and for an unknown service;
   - when front authentication is enabled, `401` without a token and `403` with an invalid token;
   - `GET /sitemanager` and the `list` procedure return the same services; when sm-dummy is registered, its status is
     reported (skipped when no sm-dummy is registered);
   - the endpoint answers through the configured external host (skipped when no Ingress or HTTPRoute is created);
   - container hardening of site-manager pods;
   - sm-client, bundled in the image from the same commit, runs `status` and `list` against the installation and shows
-    the same services as the API, so both the client and the server side are tested.
+    the same services as the API (`status`: the services of the `stateful` module, which sm-client processes by
+    default), so both the client and the server side are tested.
 - New optional test Deployment in the site-manager Helm chart, off by default, enabled with
   `integrationTests.install`, with `integrationTests.tags` to select tests and `integrationTests.timeout`. It runs the
   suite on every install and upgrade, keeps the result in its log, and becomes Ready only when all selected tests
@@ -48,7 +50,8 @@ None.
 ## Impact
 
 - New `integration-tests/` directory: Dockerfile, Robot suites, helper libraries. The image is built from the
-  repository root so it can copy the sm-client sources; a `.dockerignore` keeps the build context small.
+  repository root so it can copy the sm-client sources; `integration-tests/docker/Dockerfile.dockerignore`, which
+  applies to this Dockerfile only, keeps the build context small.
 - Helm chart `charts/site-manager`: new templates (test Deployment, ServiceAccount, Role, RoleBinding), new
   `integrationTests` values and `values.schema.json` entries.
 - Build and release: `.qubership/docker-build-config.cfg` and `.qubership/helm-charts-release-config.yaml`.

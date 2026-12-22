@@ -11,6 +11,10 @@ Constraints that shape the approach:
   `sm-auth-sa-token`.
 - Front authentication (`env.FRONT_HTTP_AUTH`) and HTTPS (`tls.enabled`) are both on by default and can be turned off.
   The certificate in `sm-certs` covers `site-manager.<namespace>.svc`; its `ca.crt` is the CA to verify against.
+- The `status` procedure needs `run-service`; without it site-manager returns 400 (`getServiceObject` in
+  `site-manager/pkg/service/cr_manager.go`), so a 200 for `status` is only possible for a registered service.
+  site-manager forwards `status` to the service, so the answer also depends on that service; the suite requests every
+  registered service and needs one 200, so one unhealthy DR service does not fail the site-manager check.
 - SiteManager resources live in the namespaces of the services they describe, not in the site-manager namespace.
 - site-manager is deployed by pure Helm, Application Deployer (restricted rights) and Argo CD. Some of these never run
   `helm test` and some deploy without cluster-scoped rights (`createClusterAdminEntities: false`, `crd.install: false`).
@@ -53,9 +57,15 @@ Alternatives:
 ### Base image `qubership-docker-integration-tests`
 
 The test image `site-manager-integration-tests` is built from `qubership-docker-integration-tests` (pinned 0.6.x
-version) and adds only the Robot suites, small helpers and the sm-client sources. The base image provides Robot Framework, the Kubernetes
-client, HTTP libraries, the PlatformLibrary keywords (pod checks, container hardening), the entrypoint that waits for
-the service, runs Robot with tag selection, writes the result file and keeps the container alive.
+version) and adds only the Robot suites, small helpers and the sm-client sources. The base image provides Robot
+Framework, the Kubernetes client, HTTP libraries, the PlatformLibrary keywords (pod checks, container hardening),
+the entrypoint that waits for the service, runs Robot with tag selection, writes the result file and keeps the
+container alive.
+
+The service checker the entrypoint calls waits until the site-manager Deployment is ready and, when TLS is on, until
+the mounted `ca.crt` verifies the certificate site-manager serves. An upgrade that changes the certificate's DNS names
+(for example the Ingress host) reissues it; site-manager reloads it at once, while the secret mounted in the test pod
+is refreshed up to a minute later.
 
 Alternative: a custom Python/pytest image reusing `tests/cloud_test`. Rejected: it would not match the result format
 other components use, and the existing tests depend on sm-dummy and a Kubemarine setup.
@@ -110,6 +120,9 @@ the main addition. At run time the suite writes a one-site sm-client configurati
 `site-manager.<namespace>.svc` over the configured scheme, takes the token from an environment variable filled from the
 mounted `sm-auth-sa-token` (`token.from_env`), and sets `cacert` to the mounted `ca.crt` when `tls.enabled` is `true`.
 It runs only `status` and `list`, checks the exit code, and compares the services shown with `GET /sitemanager`.
+`status` shows only the services of the modules in sm-client's flow (`stateful` by default), so its comparison uses
+the registered services of the `stateful` module. The status table wraps names longer than 50 characters, so the
+suite reads the service column with the expected names rather than row by row.
 
 The direct REST checks stay: sm-client does not expose `/health`, the 401/403 responses or the 400 validation errors.
 
@@ -125,8 +138,8 @@ Alternatives:
 ### Image build and release
 
 `integration-tests/` holds the Dockerfile, Robot suites and helpers. The image build context is the repository root
-(`.`), so the Dockerfile can copy the sm-client sources; a `.dockerignore` limits the context to what the image needs.
-The image is added to
+(`.`), so the Dockerfile can copy the sm-client sources; `integration-tests/docker/Dockerfile.dockerignore`, which
+applies to this Dockerfile only, limits the context to what the image needs. The image is added to
 `.qubership/docker-build-config.cfg`, so it is built and pushed to `ghcr.io/netcracker` with the other DRNavigator
 images, and to `.qubership/helm-charts-release-config.yaml`, so its tag is pinned on release. site-manager EE needs no
 change: its `build.sh` already rewrites `ghcr.io/netcracker/` images to the internal registry.
@@ -143,8 +156,8 @@ change: its `build.sh` already rewrites `ghcr.io/netcracker/` images to the inte
 - [The base image changes its entrypoint or result format] → Pin an exact base image version and update it on purpose.
 - [sm-client gets a new Python dependency that the test image lacks] → The test image installs from
   `requirements-sc.txt`, so a new dependency is picked up by the next build.
-- [The build context grows to the whole repository] → A `.dockerignore` keeps only `integration-tests/` and the
-  sm-client sources.
+- [The build context grows to the whole repository] → `integration-tests/docker/Dockerfile.dockerignore` keeps only
+  `integration-tests/` and the sm-client sources, and applies to this Dockerfile only.
 - [sm-client output format changes] → The suite compares service names, not table layout, so cosmetic changes do not
   fail it; a real change in what sm-client shows does, which is the point of the check.
 - [Installing an older chart version with `integrationTests` values] → `values.schema.json` allows extra properties, so

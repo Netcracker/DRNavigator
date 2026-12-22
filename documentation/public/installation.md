@@ -9,6 +9,10 @@
     * [Installation](#installation)
     * [Certificate Renewal Procedure](#certificate-renewal-procedure)
     * [Installing Second Site-Manager](#installing-second-site-manager)
+    * [Integration Tests](#integration-tests)
+      * [When the Tests Run](#when-the-tests-run)
+      * [Tests and Tags](#tests-and-tags)
+      * [Reading the Result](#reading-the-result)
   * [Paas-Geo-Monitor](#paas-geo-monitor)
     * [Installation Procedure](#installation-procedure)
     * [Configuration](#configuration)
@@ -239,6 +243,11 @@ openssl x509 -req -days 730 -CA ca.crt -CAkey ca.key -CAcreateserial -out site-m
 | PAAS_PLATFORM                                                  | Define PAAS type. It can be "KUBERNETES" or "OPENSHIFT".                                                                                                                 | "KUBERNETES"                    |
 | CLOUD_PUBLIC_HOST | Pulic DNS of K8S cluster, Used to construct public available Ingress | `example.com`, or as provided by deployment tool |
 | paasGeoMonitor                                                 | Refer to [paas-geo-monitor documentation](#paas-geo-monitor).                                                                                                            |                                 |
+| integrationTests.install                                       | Deploy the integration tests pod. It runs the Robot Framework test suite on every install and upgrade and reports the result in its log and readiness. Creates its own ServiceAccount with a namespaced read-only Role; no cluster-scoped resources. | false                           |
+| integrationTests.image                                         | The integration tests docker image reference (repository:tag).                                                                                                           | ghcr.io/netcracker/site-manager-integration-tests:main |
+| integrationTests.tags                                          | Robot Framework tag expression that selects the tests to run, for example `smoke`. Empty runs all tests that apply to the installation.                                   | ""                              |
+| integrationTests.timeout                                       | Time limit for the test run in seconds, including the wait for site-manager to become ready. A run that does not finish in time is stopped and reported as failed.       | 300                             |
+| integrationTests.resources                                     | Requests and limits for the integration tests container.                                                                                                                 | requests: 50m CPU, 128Mi; limits: 200m CPU, 256Mi |
 | priorityClassName                                              | The Priority Class Name for site-manager and paas-geo-monitor deployments                                                                                                | ""                              |
 | smSecureAuth                                                   | The mode for SM authorization with dr-services. See [API Security Model](architecture.md#api-security-model) for details                                                 | false                           |
 | customAudience                                                 | Custom audience for rest api token, that is used to connect with services. Worked only if `smSecureAuth=true`                                                            | "sm-services"                   |
@@ -320,6 +329,100 @@ To install two Site-Managers, perform the following:
 2. Install CI Site-Manager without CRDs/webhooks, i.e set `crd.install` to `false`, since those will be brought by system Site-Manager. Otherwise, installation is the same. You still need to provide the certificates as described in [Certificates Prerequisite](#certificates-prerequisite). Note that CI Site-Manager service name will be different, so the system Site-Manager certificates may not work.
 
 **Note**: When two Site-Managers are installed, they both may process all CRs in the cluster, i.e. there is no `watchNamespaces` support. For now this is fine for Site-Manager case.
+
+### Integration Tests
+
+The chart can deploy a Robot Framework test suite that checks the installation from inside the cluster. It is disabled by default. To enable it, set:
+
+```yaml
+integrationTests:
+  install: true
+```
+
+See the `integrationTests.*` parameters in the [Installation](#installation) table for the image, tags, time limit and resources.
+
+The chart then creates the `site-manager-integration-tests` Deployment with its own ServiceAccount and a namespaced
+read-only Role (`get`/`list` on pods, deployments and services). No cluster-scoped resources are created, so the tests
+also work in restricted-rights installations. The tests call the site-manager API with the `sm-auth-sa` token and, when
+`tls.enabled` is `true`, verify the certificate with `ca.crt` from the `sm-certs` Secret.
+
+The tests only read. They send the `list` and `status` procedures and `GET` requests, and run sm-client `list` and
+`status`; they never send `active`, `standby` or `disable`.
+
+The tests check the installation as it is deployed. They never create, change or delete services, SiteManager CRs
+or other resources, because a temporary service would join the DR set site-manager manages and would need write
+rights the test Role does not have. Tests that need a registered service use the ones already there and are skipped
+when there are none: `status` needs at least one registered service, and the sm-dummy check needs an sm-dummy
+service deployed and registered before the run. A skipped test does not fail the run.
+
+#### When the Tests Run
+
+The test pod runs the suite once after it starts, then keeps running to hold the result. A new pod, and so a new run,
+starts on every `helm install` and `helm upgrade`, even when no values change. To run the tests again without an upgrade, restart the Deployment:
+
+```bash
+kubectl rollout restart deployment/site-manager-integration-tests -n <site-manager namespace>
+```
+
+The pod first waits up to 2 minutes for the `site-manager` Deployment to be ready and, when `tls.enabled` is `true`,
+for the mounted `ca.crt` to verify the certificate site-manager serves, then runs the tests. An upgrade that reissues
+the certificate (for example, a changed Ingress host) can show `certificate not verified` lines in the log while the
+mounted Secret is refreshed; this is expected. `integrationTests.timeout` (300 seconds by default) limits the whole run, including this wait. A run that does not
+finish in time is stopped and reported as failed.
+
+#### Tests and Tags
+
+| Test                                             | Tags                         | Skipped when                                              |
+|--------------------------------------------------|------------------------------|-----------------------------------------------------------|
+| Site-manager pods are Running and Ready          | `smoke`, `pods`              |                                                           |
+| paas-geo-monitor pods are Running and Ready      | `pods`, `paas-geo-monitor`   | `paasGeoMonitor.install` is `false`                       |
+| `/health` answers over HTTPS or HTTP             | `smoke`, `api`, `health`     | `tls.enabled` is `true` and `sm-certs` has no `ca.crt`    |
+| `GET /sitemanager` matches the `list` procedure  | `smoke`, `api`, `services`   |                                                           |
+| 401 without a token, 403 with an invalid token   | `api`, `auth`                | `env.FRONT_HTTP_AUTH` is not true                         |
+| `list` returns 200                               | `api`, `procedures`          |                                                           |
+| `status` returns 200 for a registered service    | `api`, `procedures`          | no service is registered                                  |
+| `status` without a service returns 400           | `api`, `procedures`          |                                                           |
+| Unknown procedure returns 400                    | `api`, `procedures`          |                                                           |
+| `status` of an unknown service returns 400       | `api`, `procedures`          |                                                           |
+| sm-dummy status is reported                      | `api`, `sm-dummy`            | no sm-dummy service is registered                         |
+| sm-client `list` shows the registered services   | `sm-client`                  |                                                           |
+| sm-client `status` shows the `stateful` services | `sm-client`                  |                                                           |
+| `/health` answers through the external host      | `external-host`              | no Ingress or HTTPRoute is created, or the host does not resolve from the pod |
+| Container hardening rules CH1-CH12               | `container-hardening`        |                                                           |
+
+site-manager forwards `status` to each service, so the `status` test requests every registered service and passes
+when at least one answers. Services whose status request fails, for example because the service is down or rejects
+the call, are logged as warnings and do not fail the run.
+
+`integrationTests.tags` takes a Robot Framework tag expression; empty runs all tests. Examples:
+
+| Value              | Runs                                 |
+|--------------------|--------------------------------------|
+| `smoke`            | The three `smoke` tests              |
+| `apiORsm-client`   | All API and sm-client tests          |
+| `apiNOTauth`       | API tests except the 401/403 checks  |
+
+An expression that matches no test fails the run.
+
+#### Reading the Result
+
+Readiness of the test pod shows the result: the pod becomes Ready only after a run in which all selected tests
+passed, and stays not Ready while the tests run and after a failed run.
+
+```bash
+kubectl get pods -n <site-manager namespace> -l app=site-manager-integration-tests
+kubectl logs -n <site-manager namespace> deployment/site-manager-integration-tests
+```
+
+The log contains:
+* the Robot Framework output for each test and the summary, for example `16 tests, 13 passed, 0 failed, 3 skipped`;
+* each failed test with its error, and each skipped test with the reason;
+* a final line `RESULT: TESTS PASSED` or `RESULT: TESTS FAILED`. A run stopped by the time limit, or a run in which
+  site-manager did not become ready, also ends with `RESULT: TESTS FAILED` and a line that says why.
+
+Skipped tests do not fail the run. Check the skip reasons in the log to see what was not verified.
+
+To remove the tests, set `integrationTests.install` back to `false` and upgrade the release.
 
 ## Paas-Geo-Monitor
 

@@ -83,6 +83,19 @@ IP addresses used to generate SSL certificate with "Subject Alternative Name" fi
         {{- end -}}
 {{- end -}}
 
+{{/*
+Labels for the integration tests resources
+*/}}
+{{- define "site-manager.integrationTests.labels" -}}
+app: site-manager-integration-tests
+name: site-manager-integration-tests
+app.kubernetes.io/name: site-manager-integration-tests
+app.kubernetes.io/component: integration-tests
+app.kubernetes.io/part-of: '{{ .Values.SERVICE_NAME }}'
+app.kubernetes.io/managed-by: '{{ .Values.MANAGED_BY }}'
+app.kubernetes.io/technology: python
+{{- end -}}
+
 {{- define "paas-geo-monitor.port" -}}
   {{- print ( default 8080 .Values.paasGeoMonitor.config.port ) -}}
 {{- end -}}

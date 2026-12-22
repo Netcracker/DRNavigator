@@ -1,11 +1,11 @@
-# Spec Delta
+# integration-tests Specification
 
 ## Purpose
 
 Lets anyone who deploys site-manager with its Helm chart run an in-cluster test suite that verifies the installation
 and read the result from the test pod, without access to the DRNavigator test setups.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Integration tests are disabled by default
 The Helm chart SHALL NOT render any integration test resources unless `integrationTests.install` is `true`.
@@ -145,16 +145,28 @@ When front authentication is enabled (`env.FRONT_HTTP_AUTH` is `"True"`), the su
 - **THEN** the rejection checks do not run and do not fail the run
 
 ### Requirement: Procedure requests are validated
-The suite SHALL verify that `POST /sitemanager` returns 200 for the `list` and `status` procedures, and 400 for an
-unknown procedure or a status request for a service that is not registered.
+The suite SHALL verify that `POST /sitemanager` returns 200 for the `list` procedure and for a `status` request for a
+registered service, and 400 for an unknown procedure, a `status` request without a service, or a `status` request for
+a service that is not registered.
 
 #### Scenario: List procedure
 - **WHEN** the suite sends `{"procedure": "list"}` with the `sm-auth-sa` token
 - **THEN** the response status is 200
 
-#### Scenario: Status procedure
-- **WHEN** the suite sends `{"procedure": "status"}` with the `sm-auth-sa` token
-- **THEN** the response status is 200
+#### Scenario: Status procedure for a registered service
+- **WHEN** at least one service is registered and the suite sends
+  `{"procedure": "status", "run-service": "<registered service>"}` with the `sm-auth-sa` token for each registered
+  service
+- **THEN** at least one response status is 200 and that response contains the status of its service
+- **AND** the services whose status request fails are reported in the log and do not fail the check on their own
+
+#### Scenario: No registered services
+- **WHEN** no services are registered with site-manager
+- **THEN** the status check for a registered service does not run and does not fail the run
+
+#### Scenario: Status procedure without a service
+- **WHEN** the suite sends `{"procedure": "status"}` without `run-service`
+- **THEN** the response status is 400
 
 #### Scenario: Unknown procedure
 - **WHEN** the suite sends a request with a procedure name that site-manager does not support
@@ -172,7 +184,9 @@ site-manager CA certificate, and SHALL NOT run any sm-client command that change
 #### Scenario: sm-client status and list
 - **WHEN** the suite runs sm-client `status` and `list` with a one-site configuration that points to the installation
 - **THEN** both commands exit with code 0
-- **AND** the services they show are the same set as `GET /sitemanager` returns
+- **AND** `list` shows the same set of services as `GET /sitemanager` returns
+- **AND** `status` shows the same set of services as `GET /sitemanager` returns for the `stateful` module, the
+  module sm-client processes by default
 
 #### Scenario: Only read-only commands
 - **WHEN** the sm-client checks run
