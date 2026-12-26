@@ -33,7 +33,7 @@ ARG TARGETARCH
 RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH GO111MODULE=on go build -a -o site-manager ./cmd/main.go
 
 
-FROM --platform=$BUILDPLATFORM alpine:3.24
+FROM --platform=$BUILDPLATFORM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
 ENV USER_UID=1001 USER_NAME=site-manager GROUP_NAME=site-manager
 
